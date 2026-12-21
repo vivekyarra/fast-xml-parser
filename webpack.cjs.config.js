@@ -7,6 +7,11 @@ const __filename = fileURLToPath(import.meta.url);
 
 // Derive the directory name
 const __dirname = dirname(__filename);
+const dedupeEntities = {
+    test: /[\\/]@nodable[\\/]entities[\\/]src[\\/]entities\.js$/,
+    enforce: "pre",
+    loader: fileURLToPath(new URL("./webpack-dedupe-entities.cjs", import.meta.url))
+};
 
 export default [
     {
@@ -18,6 +23,7 @@ export default [
             // library: "fxp",
             libraryTarget: "commonjs2"
         },
+        module: { rules: [dedupeEntities] },
         target: "node"
     },{
         context: __dirname,
@@ -33,6 +39,7 @@ export default [
         },
         module: {
             rules: [
+                dedupeEntities,
                 {
                     test: /\.js$/,
                     loader: "babel-loader"
@@ -76,6 +83,7 @@ export default [
         },
         module: {
             rules: [
+                dedupeEntities,
                 {
                     test: /\.js$/,
                     loader: "babel-loader"

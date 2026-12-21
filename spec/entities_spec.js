@@ -14,6 +14,21 @@ describe("XMLParser Entities", function () {
             .toEqual("&#xD;&#67;&#x44;&amp;lt;");
     });
 
+    it("should accept redundant legacy character reference registrations in both HTML modes", function () {
+        const text = "&#xD;&#67;&#x44;&lt;&gt;&quot;&apos;&amp;lt;&euro;";
+        const xmlData = `<root label="&#65;&#x42;">${text}</root>`;
+
+        for (const htmlEntities of [false, true]) {
+            const parser = new XMLParser({ ignoreAttributes: false, htmlEntities });
+            parser.addEntity("#xD", "\r");
+            parser.addEntity("#65", "A");
+
+            expect(parser.parse(xmlData, true)).toEqual({
+                root: { "@_label": "AB", "#text": `\rCD<>"'&lt;${htmlEntities ? "€" : "&euro;"}` }
+            });
+        }
+    });
+
     it("should parse attributes with valid names, default entities", function () {
         const xmlData = `<a:root xmlns:a="urn:none" xmlns:a-b="urn:none">
         <a:a attr="2foo&ampbar&apos;">1</a:a>

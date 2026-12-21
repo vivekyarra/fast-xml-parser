@@ -57,7 +57,7 @@ export default class XMLParser {
         if (key[0] === "#") {
             const ncr = /^#(?:x([0-9a-fA-F]+)|([0-9]+))$/.exec(key);
             if (ncr) {
-                const codePoint = ncr[1] ? parseInt(ncr[1], 16) : parseInt(ncr[2], 10);
+                const codePoint = ncr[1] ? Number.parseInt(ncr[1], 16) : Number.parseInt(ncr[2], 10);
                 if (codePoint <= 0x10FFFF && value === String.fromCodePoint(codePoint)) return;
             }
         }
