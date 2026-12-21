@@ -6,8 +6,9 @@ Note: Due to some last quick changes on v4, detail of v4.5.3 & v4.5.4 are not up
 - Use `@nodable/entities` v2.1.0
   - breaking changes
     - single entity scan. You're not allowed to user entity value to form another entity name.
-    - you cant add numeric external entity
+    - numeric character references cannot be overridden as external entities; redundant registrations of their standard values are ignored
     - entity error message when expantion limit is crossed might change
+  - standard XML numeric character references are decoded by default, independently of `htmlEntities`
   - typings are updated for new options related to process entity
   - please follow documentation of `@nodable/entities` for more detail.
   - performance

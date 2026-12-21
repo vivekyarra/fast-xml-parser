@@ -50,9 +50,18 @@ export default class XMLParser {
             throw new Error("An entity must be set without '&' and ';'. Eg. use '#xD' for '&#xD;'")
         } else if (value === "&") {
             throw new Error("An entity with value '&' is not permitted");
-        } else {
-            this.externalEntities[key] = value;
         }
+
+        // Older callers registered NCRs with their standard value. Ignore those
+        // redundant entries; the decoder still validates all actual overrides.
+        if (key[0] === "#") {
+            const ncr = /^#(?:x([0-9a-fA-F]+)|([0-9]+))$/.exec(key);
+            if (ncr) {
+                const codePoint = ncr[1] ? parseInt(ncr[1], 16) : parseInt(ncr[2], 10);
+                if (codePoint <= 0x10FFFF && value === String.fromCodePoint(codePoint)) return;
+            }
+        }
+        this.externalEntities[key] = value;
     }
 
     /**

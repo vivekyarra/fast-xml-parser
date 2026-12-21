@@ -3,6 +3,17 @@ import { EntityDecoder, COMMON_HTML } from "@nodable/entities";
 
 describe("XMLParser Entities", function () {
 
+    it("should decode decimal and hexadecimal references in text and attributes by default", function () {
+        const parser = new XMLParser({ ignoreAttributes: false });
+        const xmlData = '<root label="&#65;&#x42;">&#xD;&#67;&#x44;&amp;lt;</root>';
+
+        expect(parser.parse(xmlData, true)).toEqual({
+            root: { "@_label": "AB", "#text": "\rCD&lt;" }
+        });
+        expect(new XMLParser({ processEntities: false }).parse(xmlData).root)
+            .toEqual("&#xD;&#67;&#x44;&amp;lt;");
+    });
+
     it("should parse attributes with valid names, default entities", function () {
         const xmlData = `<a:root xmlns:a="urn:none" xmlns:a-b="urn:none">
         <a:a attr="2foo&ampbar&apos;">1</a:a>
@@ -30,7 +41,7 @@ describe("XMLParser Entities", function () {
                 "a:c": "test&\nтест<\ntest",
                 "a:el": "<a>&lt;<a/>&lt;b&gt;2</b>]]]]>&amp;a",
                 "c:string": {
-                    "#text": "&#x441;&#x442;&#x440;&#x430;&#x445;&#x43e;&#x432;&#x430;&#x43d;&#x438;&#x44f;    » &#x43e;&#x442; &#x441;&#x443;&#x43c;&#x43c;&#x44b;     &#x435;&#x433;&#x43e; &#x430;&#x43a;&#x442;&#x438;&#x432;&#x43e;&#x432;",
+                    "#text": "страхования    » от суммы     его активов",
                     "@_lang": "ru"
                 }
             }
@@ -537,7 +548,19 @@ describe("XMLParser External Entities", function () {
         }).toThrowError("An entity must be set without '&' and ';'. Eg. use '#xD' for '&#xD;'");
     });
 
-    it("should set and parse for valid entity set externally", function () {
+    it("should ignore redundant legacy registrations without overriding numeric references", function () {
+        const parser = new XMLParser({ entityDecoder: new EntityDecoder() });
+        parser.addEntity("#xD", "\r");
+        parser.addEntity("#65", "A");
+        parser.addEntity("label", "hello");
+
+        expect(parser.parse('<!DOCTYPE note [<!ENTITY greeting "Hi">]><note>&greeting; &#xD;&#65; &label;</note>').note)
+            .toEqual("Hi \rA hello");
+        expect(parser.parse('<note>&greeting; &#xD;&#65; &label;</note>').note)
+            .toEqual("&greeting; \rA hello");
+    });
+
+    it("should reject overrides of numeric references", function () {
         const xmlData = `<note>&unknown;&#xD;last</note> `;
 
         const parser = new XMLParser();
@@ -736,20 +759,10 @@ describe("@nodable/entities", function () {
 
         expect(result.root.length).toEqual(0);
     })
-    it("should leave '#x1B' ncr as per XML version 1.1 with default config", function () {
+    it("should decode '#x1B' ncr as per XML version 1.1 with default config", function () {
+        const parser = new XMLParser();
+        const result = parser.parse('<?xml version="1.1" ?><root>&#x1B;&#27;</root>');
 
-        const xmlData = `<?xml version="1.1" ?><root>&#x1B;&#27;</root>`;
-        const expected = {
-            "root": '&#x1B;&#27;'
-        }
-        const options = {
-            //ignoreAttributes: false, //should work without this
-            processEntities: true
-        };
-        const parser = new XMLParser(options);
-        let result = parser.parse(xmlData);
-        // console.log(JSON.stringify(result, null, 4));
-
-        expect(result.root.length).toEqual(11);
+        expect(result.root).toEqual("\x1B\x1B");
     })
 })
