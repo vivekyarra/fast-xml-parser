@@ -537,13 +537,33 @@ describe("XMLParser External Entities", function () {
         }).toThrowError("An entity must be set without '&' and ';'. Eg. use '#xD' for '&#xD;'");
     });
 
-    it("should set and parse for valid entity set externally", function () {
-        const xmlData = `<note>&unknown;&#xD;last</note> `;
+    it("should accept redundant registrations for the built-in CR and LF references", function () {
+        const parser = new XMLParser({
+            attributeNamePrefix: "",
+            processEntities: { enabled: true, maxTotalExpansions: Infinity },
+            htmlEntities: true,
+            ignoreAttributes: false,
+            ignoreDeclaration: true,
+            parseTagValue: false,
+            trimValues: false,
+            tagValueProcessor: (_, val) => (val.trim() === "" && val.includes("\n") ? "" : undefined),
+            maxNestedTags: Infinity,
+        });
+        parser.addEntity("#xD", "\r");
+        parser.addEntity("#10", "\n");
 
-        const parser = new XMLParser();
-        parser.addEntity("#xD", "\r\n");
-        expect(() => parser.parse(xmlData))
-            .toThrowError(`[EntityReplacer] Invalid character '#' in entity name: "#xD"`);
+        expect(parser.parse('<note line="a&#10;b">a&#xD;b&#10;c &amp; &copy; &unknown;</note>', true))
+            .toEqual({ note: { line: "a\nb", "#text": "a\rb\nc & © &unknown;" } });
+        expect(parser.parse("<note>plain text</note>", true)).toEqual({ note: "plain text" });
+    });
+
+    it("should reject numeric external entity overrides even when built-in decoding is enabled", function () {
+        for (const key of ["#xD", "#10"]) {
+            const parser = new XMLParser({ htmlEntities: true });
+            parser.addEntity(key, "replacement");
+            expect(() => parser.parse(`<note>&${key};</note>`))
+                .toThrowError(`[EntityReplacer] Invalid character '#' in entity name: "${key}"`);
+        }
     });
 
     it("External Entity can change the behavior of default entities", function () {

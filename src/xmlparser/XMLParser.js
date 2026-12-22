@@ -48,6 +48,10 @@ export default class XMLParser {
             throw new Error("Entity value can't have '&'")
         } else if (key.indexOf("&") !== -1 || key.indexOf(";") !== -1) {
             throw new Error("An entity must be set without '&' and ';'. Eg. use '#xD' for '&#xD;'")
+        } else if (this.options.htmlEntities === true && this.options.processEntities.enabled && !this.options.entityDecoder &&
+            ((key === "#xD" && value === "\r") || (key === "#10" && value === "\n"))) {
+            // These legacy registrations are redundant with built-in numeric decoding.
+            return;
         } else if (value === "&") {
             throw new Error("An entity with value '&' is not permitted");
         } else {
