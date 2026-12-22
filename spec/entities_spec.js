@@ -537,7 +537,44 @@ describe("XMLParser External Entities", function () {
         }).toThrowError("An entity must be set without '&' and ';'. Eg. use '#xD' for '&#xD;'");
     });
 
-    it("should set and parse for valid entity set externally", function () {
+    it("should tolerate legacy line-ending registrations when numeric references are enabled", function () {
+        const parser = new XMLParser({
+            attributeNamePrefix: "",
+            processEntities: { enabled: true, maxTotalExpansions: Infinity },
+            htmlEntities: true,
+            ignoreAttributes: false,
+            ignoreDeclaration: true,
+            parseTagValue: false,
+            trimValues: false,
+            tagValueProcessor: (_, val) => (val.trim() === "" && val.includes("\n") ? "" : undefined),
+            maxNestedTags: Infinity,
+        });
+        parser.addEntity("#xD", "\r");
+        parser.addEntity("#10", "\n");
+
+        expect(parser.parse("<note>plain text</note>", true)).toEqual({ note: "plain text" });
+        expect(parser.parse('<note line="a&#xD;b&#10;c">a&#xD;b&#10;c &amp; &copy; &unknown;</note>', true))
+            .toEqual({ note: { line: "a\rb\nc", "#text": "a\rb\nc & © &unknown;" } });
+
+        const row = "a&#xD;b&#10;c &amp; &copy; ";
+        expect(parser.parse(`<note>${row.repeat(10000)}</note>`, true))
+            .toEqual({ note: "a\rb\nc & © ".repeat(10000) });
+    });
+
+    it("should still count numeric references against a configured expansion limit", function () {
+        const parser = new XMLParser({
+            htmlEntities: true,
+            processEntities: { maxTotalExpansions: 1 },
+        });
+        parser.addEntity("#xD", "\r");
+        parser.addEntity("#10", "\n");
+
+        expect(parser.parse("<note>a&#xD;b</note>", true)).toEqual({ note: "a\rb" });
+        expect(() => parser.parse("<note>a&#xD;b&#10;c</note>", true))
+            .toThrowError(/expansion count limit exceeded/);
+    });
+
+    it("should reject external overrides of numeric character references", function () {
         const xmlData = `<note>&unknown;&#xD;last</note> `;
 
         const parser = new XMLParser();

@@ -50,9 +50,15 @@ export default class XMLParser {
             throw new Error("An entity must be set without '&' and ';'. Eg. use '#xD' for '&#xD;'")
         } else if (value === "&") {
             throw new Error("An entity with value '&' is not permitted");
-        } else {
-            this.externalEntities[key] = value;
         }
+
+        // Older callers registered these line endings explicitly. The built-in
+        // decoder already handles them when numeric references are enabled.
+        if (!this.options.entityDecoder && this.options.htmlEntities &&
+            ((key === "#xD" && value === "\r") || (key === "#10" && value === "\n"))) {
+            return;
+        }
+        this.externalEntities[key] = value;
     }
 
     /**
