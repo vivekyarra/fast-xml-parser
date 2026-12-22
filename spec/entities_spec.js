@@ -537,7 +537,28 @@ describe("XMLParser External Entities", function () {
         }).toThrowError("An entity must be set without '&' and ';'. Eg. use '#xD' for '&#xD;'");
     });
 
-    it("should set and parse for valid entity set externally", function () {
+    it("should decode the legacy carriage-return registration as a native NCR", function () {
+        const parser = new XMLParser({ ignoreAttributes: false });
+        parser.addEntity("#xD", "\r");
+        parser.addEntity("label", "hello");
+
+        const result = parser.parse('<note line="a&#13;b">&label;&#xD;world&copy;</note>', true);
+
+        expect(result.note).toEqual({
+            "@_line": "a\rb",
+            "#text": "hello\rworld&copy;"
+        });
+    });
+
+    it("should count legacy carriage-return references toward the expansion limit", function () {
+        const parser = new XMLParser({ processEntities: { maxTotalExpansions: 1 } });
+        parser.addEntity("#xD", "\r");
+
+        expect(() => parser.parse("<note>a&#xD;b&#xD;c</note>"))
+            .toThrowError("[EntityReplacer] Entity expansion count limit exceeded: 2 > 1");
+    });
+
+    it("should reject an external override of a numeric character reference", function () {
         const xmlData = `<note>&unknown;&#xD;last</note> `;
 
         const parser = new XMLParser();

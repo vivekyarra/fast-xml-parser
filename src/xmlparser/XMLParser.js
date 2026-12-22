@@ -31,8 +31,16 @@ export default class XMLParser {
                 throw Error(`${result.err.msg}:${result.err.line}:${result.err.col}`)
             }
         }
-        const orderedObjParser = new OrderedObjParser(this.options);
-        orderedObjParser.entityDecoder.setExternalEntities(this.externalEntities);
+        let externalEntities = this.externalEntities;
+        const legacyCarriageReturn = !this.options.entityDecoder &&
+            Object.prototype.hasOwnProperty.call(externalEntities, "#xD") && externalEntities["#xD"] === "\r";
+        if (legacyCarriageReturn) {
+            // The old documented registration opts into native NCR decoding, not a numeric override.
+            externalEntities = { ...externalEntities };
+            delete externalEntities["#xD"];
+        }
+        const orderedObjParser = new OrderedObjParser(this.options, legacyCarriageReturn);
+        orderedObjParser.entityDecoder.setExternalEntities(externalEntities);
         const orderedResult = orderedObjParser.parseXml(xmlData);
         if (this.options.preserveOrder || orderedResult === undefined) return orderedResult;
         else return prettify(orderedResult, this.options, orderedObjParser.matcher, orderedObjParser.readonlyMatcher);

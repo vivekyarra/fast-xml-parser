@@ -69,7 +69,7 @@ function extractNamespace(rawTagName) {
 }
 
 export default class OrderedObjParser {
-  constructor(options) {
+  constructor(options, legacyCarriageReturn = false) {
     this.options = options;
     this.currentNode = null;
     this.tagsNodeStack = [];
@@ -93,7 +93,7 @@ export default class OrderedObjParser {
       else if (this.options.htmlEntities === true) namedEntities = { ...COMMON_HTML, ...CURRENCY };
       this.entityDecoder = new EntityDecoder({
         namedEntities: namedEntities,
-        numericAllowed: this.options.htmlEntities,
+        numericAllowed: legacyCarriageReturn || this.options.htmlEntities,
         limit: {
           maxTotalExpansions: this.options.processEntities.maxTotalExpansions,
           maxExpandedLength: this.options.processEntities.maxExpandedLength,
