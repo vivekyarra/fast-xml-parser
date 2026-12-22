@@ -5,7 +5,7 @@ import {
     type X2jOptions,
     type XmlBuilderOptions,
     type validationOptions,
-} from '../../src/fxp.js';
+} from 'fast-xml-parser';
 
 const parseOpts: X2jOptions = {};
 
