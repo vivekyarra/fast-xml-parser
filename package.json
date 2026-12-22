@@ -21,7 +21,7 @@
   },
   "scripts": {
     "test": "c8 --reporter=lcov --reporter=text jasmine spec/*spec.js",
-    "test-types": "tsc --noEmit spec/typings/typings-test.ts",
+    "test-types": "tsc --noEmit --module node16 spec/typings/typings-test.ts spec/typings/commonjs-test.cts",
     "unit": "jasmine",
     "coverage": "nyc report --reporter html --reporter text -t .nyc_output --report-dir .nyc_output/summary",
     "perf": "node ./benchmark/perfTest3.js",
