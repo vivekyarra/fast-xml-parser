@@ -537,10 +537,31 @@ describe("XMLParser External Entities", function () {
         }).toThrowError("An entity must be set without '&' and ';'. Eg. use '#xD' for '&#xD;'");
     });
 
-    it("should set and parse for valid entity set externally", function () {
+    it("should ignore redundant legacy registrations for carriage return and line feed", function () {
+        const parser = new XMLParser({
+            attributeNamePrefix: "",
+            processEntities: { enabled: true, maxTotalExpansions: Infinity },
+            htmlEntities: true,
+            ignoreAttributes: false,
+            ignoreDeclaration: true,
+            parseTagValue: false,
+            trimValues: false,
+            tagValueProcessor: (_, val) => (val.trim() === "" && val.includes("\n") ? "" : undefined),
+            maxNestedTags: Infinity,
+        });
+        parser.addEntity("#xD", "\r");
+        parser.addEntity("#10", "\n");
+
+        expect(parser.parse("<note>hello</note>", true)).toEqual({ note: "hello" });
+        expect(parser.parse('<note label="a&#xD;b&#10;c">one&#xD;two&#10;three</note>', true)).toEqual({
+            note: { "#text": "one\rtwo\nthree", label: "a\rb\nc" },
+        });
+    });
+
+    it("should still reject attempts to override numeric references", function () {
         const xmlData = `<note>&unknown;&#xD;last</note> `;
 
-        const parser = new XMLParser();
+        const parser = new XMLParser({ htmlEntities: true });
         parser.addEntity("#xD", "\r\n");
         expect(() => parser.parse(xmlData))
             .toThrowError(`[EntityReplacer] Invalid character '#' in entity name: "#xD"`);
